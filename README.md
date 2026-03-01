@@ -62,8 +62,13 @@ npm run dev
 - 中間テーブルを使った多対多管理
 - `on_delete=models.CASCADE` により親削除時の孤児データ防止
 - `select_related` / `prefetch_related` による N+1 回避
-- アルバム登録/編集で外部リンク入力行を動的追加・削除
+- `transaction.atomic()` + `bulk_create` によるネスト一括保存
+- プレイヤー登録/編集で楽器紐づけを同時保存
+- アルバム登録/編集で外部リンクと参加プレイヤー（Role付き）を同時保存
 - NULL許容項目（生没年など）の表示で `null` 文字列が出ないように制御
+- 一覧/管理画面で `Delete` ボタン + 確認ダイアログを実装
+- POST成功時に "Your POST was successful." を3秒表示
+- Player / Album の個別詳細画面 (`/players/:id`, `/albums/:id`) を実装
 
 ## API（主なエンドポイント）
 
@@ -76,7 +81,53 @@ npm run dev
 - `GET/POST /api/player-classifications/`
 - `GET/POST /api/album-links/`
 
+### 詳細取得
+
+- `GET /api/players/{id}/`
+- `GET /api/albums/{id}/`
+
 ### 主な検索パラメータ
 
-- `GET /api/players/?name=&instrument_id=&category_type=&category_value=`
-- `GET /api/albums/?recording_year=&label=&player_id=`
+- `GET /api/players/?search=&name=&instrument_id=&category_type=&category_value=`
+- `GET /api/albums/?search=&recording_year=&label=&player_id=`
+
+### ネスト保存リクエスト例
+
+#### Player 作成（楽器紐づけ同時）
+
+```json
+{
+	"name_en": "Example Player",
+	"birth_year": 1910,
+	"player_instruments": [
+		{ "instrument": 1 },
+		{ "instrument": 2 }
+	]
+}
+```
+
+#### Album 作成（外部リンク + 参加プレイヤー同時）
+
+```json
+{
+	"title": "Example Session",
+	"recording_year": 1954,
+	"album_links": [
+		{ "label": "YouTube", "url": "https://example.com/video" }
+	],
+	"player_albums": [
+		{ "player": 1, "role": "Leader" },
+		{ "player": 2, "role": "Sideman" }
+	]
+}
+```
+
+#### AlbumLink 単体作成（`album_id_fk` 必須）
+
+```json
+{
+	"label": "Spotify",
+	"url": "https://example.com/track",
+	"album_id_fk": 1
+}
+```

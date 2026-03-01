@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
-import { fetchClassifications, fetchInstruments, fetchPlayers } from "../api";
+import { deletePlayer, fetchClassifications, fetchInstruments, fetchPlayers } from "../api";
 
 
 export default function PlayerSearchPanel() {
@@ -12,6 +13,7 @@ export default function PlayerSearchPanel() {
     instrument_id: "",
     category_type: "",
     category_value: "",
+    search: "",
   });
   const [loading, setLoading] = useState(false);
 
@@ -56,6 +58,15 @@ export default function PlayerSearchPanel() {
     handleSearch();
   }, []);
 
+  const handleDelete = async (playerId) => {
+    const ok = window.confirm("Delete this player?");
+    if (!ok) {
+      return;
+    }
+    await deletePlayer(playerId);
+    await handleSearch();
+  };
+
   return (
     <section className="panel">
       <h2>プレイヤー検索</h2>
@@ -66,6 +77,13 @@ export default function PlayerSearchPanel() {
           placeholder="名前（部分一致）"
           value={filters.name}
           onChange={(event) => setFilters({ ...filters, name: event.target.value })}
+        />
+
+        <input
+          type="text"
+          placeholder="キーワード検索（name/description）"
+          value={filters.search}
+          onChange={(event) => setFilters({ ...filters, search: event.target.value })}
         />
 
         <select
@@ -149,6 +167,13 @@ export default function PlayerSearchPanel() {
                     .join(", ")}
                 </p>
               ) : null}
+
+              <div className="actions">
+                <Link to={`/players/${player.player_id}`}>Detail</Link>
+                <button type="button" onClick={() => handleDelete(player.player_id)}>
+                  Delete
+                </button>
+              </div>
             </li>
           );
         })}

@@ -1,4 +1,6 @@
 from django.db.models import Prefetch
+from rest_framework import filters
+from rest_framework.exceptions import ValidationError
 from rest_framework import viewsets
 
 from .models import (
@@ -25,6 +27,8 @@ from .serializers import (
 
 class PlayerViewSet(viewsets.ModelViewSet):
     serializer_class = PlayerSerializer
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["name_en", "description"]
 
     def get_queryset(self):
         queryset = Player.objects.all().prefetch_related(
@@ -52,6 +56,8 @@ class PlayerViewSet(viewsets.ModelViewSet):
 
 class AlbumViewSet(viewsets.ModelViewSet):
     serializer_class = AlbumSerializer
+    filter_backends = [filters.SearchFilter]
+    search_fields = ["title", "label", "description"]
 
     def get_queryset(self):
         queryset = Album.objects.all().prefetch_related(
@@ -101,3 +107,8 @@ class PlayerClassificationViewSet(viewsets.ModelViewSet):
 class AlbumLinkViewSet(viewsets.ModelViewSet):
     queryset = AlbumLink.objects.select_related("album").all()
     serializer_class = AlbumLinkSerializer
+
+    def perform_create(self, serializer):
+        if "album_id_fk" not in self.request.data:
+            raise ValidationError({"album_id_fk": "This field is required."})
+        serializer.save()
